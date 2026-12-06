@@ -560,6 +560,14 @@ class PreservationTests(unittest.TestCase):
                            ("See page 25.", "See page 52.")):
             self.assertIsNotNone(judge(raw, Reply(final, True)))
 
+    def test_added_negations_are_rejected_but_expanded_contractions_are_not(self):
+        self.assertIn('added negation', judge("The conclusion does follow.", Reply("The conclusion does not follow.", True)))
+        self.assertIsNone(judge("It isn't valid.", Reply("It is not valid.", True)))
+        for raw, final in (("I cannot do it.", "I can't do it."), ("I cannot do it.", "I can not do it."),
+                           ("I can't do it.", "I cannot do it.")):
+            self.assertIsNone(judge(raw, Reply(final, True)))
+        self.assertIsNone(judge("Tuesday, no wait make that Wednesday.", Reply("Wednesday.", True)))
+
     def test_total_deadline_and_busy_slot_are_bounded(self):
         entered, release = threading.Event(), threading.Event()
         self.addCleanup(release.set)

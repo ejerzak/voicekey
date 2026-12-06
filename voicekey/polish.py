@@ -86,9 +86,10 @@ EXPANSIONS = {
     "there's": "there is", "here's": "here is", "what's": "what is", "who's": "who is",
     "where's": "where is", "let's": "let us", "isn't": "is not", "aren't": "are not",
     "wasn't": "was not", "weren't": "were not", "don't": "do not", "doesn't": "does not",
-    "didn't": "did not", "can't": "cannot can not", "couldn't": "could not",
+    "didn't": "did not", "can't": "cannot can not", "cannot": "can not", "couldn't": "could not",
     "won't": "will not", "wouldn't": "would not", "shouldn't": "should not",
     "hasn't": "has not", "haven't": "have not", "hadn't": "had not", "mustn't": "must not",
+    "needn't": "need not", "mightn't": "might not", "shan't": "shall not",
     "gonna": "going to", "wanna": "want to", "gotta": "got to", "kinda": "kind of",
     "sorta": "sort of", "outta": "out of", "dunno": "do not know", "cause": "because",
     "ok": "okay", "okay": "ok", "alright": "all right", "til": "until", "till": "until",
@@ -362,6 +363,10 @@ def judge(raw: str, reply: Reply) -> str | None:
     lost = protected & expanded_raw - expanded_reply
     if lost:
         return "lost qualification: " + ", ".join(sorted(lost))
+    # The same tripwire in the other direction: "does follow" to "does not follow".
+    gained = {"not", "never", "no", "without", "unless"} & expanded_reply - said
+    if gained:
+        return "added negation: " + ", ".join(sorted(gained))
     raw_words = words(raw)
     if len(raw_words) >= 8 and len(replied) < len(raw_words) * 0.4:
         return "the reply removed most of the transcript"
