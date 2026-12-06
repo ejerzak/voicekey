@@ -40,7 +40,7 @@ for terminal in $terminals; do
     server=$(cat "$focus_file" 2>/dev/null)
     [ -n "$server" ] && [ -S "$server" ] ||
         refuse "No focused Neovim in this terminal; not dictating."
-    nvim --server "$server" --remote-expr 'execute("VoiceKey")' >/dev/null 2>&1 ||
+    nvim --headless --server "$server" --remote-expr 'execute("VoiceKey")' </dev/null >/dev/null 2>&1 ||
         refuse "Neovim did not accept :VoiceKey; not dictating."
     exit 0
 done

@@ -4,6 +4,7 @@ import time
 import uuid
 
 from . import nvim
+from .delivery import UnsafeText, prepare
 from .target import PinnedEditorTarget, Landing, Outcome
 
 
@@ -85,6 +86,7 @@ class NeovimTarget(PinnedEditorTarget):
         self.pinning = Pin(registration['server'], registration['pid'])
         super().__init__(Preview(self.pinning), window, app_id)
         self._health_at, self._health_issue = 0., ''
+        self._unpinned = False
 
     @property
     def application_name(self):
@@ -118,6 +120,10 @@ class NeovimTarget(PinnedEditorTarget):
         if cancelled.is_set() or self.cancelled.is_set() or time.monotonic() >= deadline:
             return Landing(reason='Neovim insertion expired or cancelled')
         try:
+            text = prepare(text, formatting=True)
+        except UnsafeText as exc:
+            return Landing(reason=str(exc))
+        try:
             # Lua clears preview and mutates the buffer in the same editor call.
             nvim.call(self.pinning.server, 'insert', {'id': self.pinning.id,
                 'text': text, 'operation': operation, 'permit': permit, 'keep_pin': keep_pin},
@@ -145,6 +151,9 @@ class NeovimTarget(PinnedEditorTarget):
         return self._insert(text, deadline, operation, permit, cancelled, True)
 
     def unpin(self):
+        if self._unpinned:
+            return
+        self._unpinned = True
         try:
             nvim.call(self.pinning.server, 'unpin', {'id': self.pinning.id}, timeout=.1)
         except nvim.NvimError:

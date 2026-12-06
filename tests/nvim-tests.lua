@@ -73,6 +73,12 @@ tests["text that starts with punctuation joins the word before it"] = function()
   assert(lines()[1] == "I wonder, what is it?", lines()[1])
 end
 
+tests["text after an opening curly quote gets no space"] = function()
+  buffer({ "He said “" }, 1, 8)
+  dictate("hello")
+  assert(lines()[1] == "He said “hello", lines()[1])
+end
+
 tests["empty line receives the transcript unchanged"] = function()
   buffer({ "" }, 1, 0)
   dictate("  Hello there.\n")

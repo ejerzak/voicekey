@@ -78,8 +78,8 @@ class RouteTests(unittest.TestCase):
         return socket
 
     def dictated(self, socket):
-        return subprocess.run(['nvim', '--server', str(socket), '--remote-expr', 'get(g:, "dictated", 0)'],
-                              capture_output=True, text=True, timeout=10).stdout.strip()
+        return subprocess.run(['nvim', '--headless', '--server', str(socket), '--remote-expr', 'get(g:, "dictated", 0)'],
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10).stdout.strip()
 
     def test_terminal_with_focused_neovim_dictates_into_neovim(self):
         socket = self.editor()

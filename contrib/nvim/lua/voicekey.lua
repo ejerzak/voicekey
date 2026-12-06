@@ -195,8 +195,10 @@ function spaced(buf, row, col, text)
     return text
   end
   local line = api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ""
-  local before, after = line:sub(col, col), line:sub(col + 1, col + 1)
-  if before ~= "" and not before:match("[%s%(%[{\"'`]") and not text:match("^[,.;:!?%)%]}]") then
+  -- A whole character, not a byte: an opening curly quote is three bytes.
+  local before, after = vim.fn.matchstr(line:sub(1, col), ".$"), line:sub(col + 1, col + 1)
+  if before ~= "" and not before:match("[%s%(%[{\"'`]") and before ~= "“" and before ~= "‘"
+      and not text:match("^[,.;:!?%)%]}]") then
     text = " " .. text
   end
   if after ~= "" and after:match("[%w]") then
@@ -363,7 +365,7 @@ local function dispatch(request)
     local pos, reason = position(pin)
     if not pos then return refused(reason) end
     local line = api.nvim_buf_get_lines(buf, pos[1], pos[1] + 1, false)[1]
-    return { status = "ok", before = line:sub(1, pos[2]), buffer = api.nvim_buf_get_name(buf) }
+    return { status = "ok", before = vim.fn.matchstr(line:sub(1, pos[2]), ".$"), buffer = api.nvim_buf_get_name(buf) }
   elseif method == "unpin" then
     leave_insert(pins[args.id])
     remove(pins[args.id]); pins[args.id] = nil

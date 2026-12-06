@@ -39,8 +39,10 @@ def call(server, method, args=None, *, timeout=PIN_TIMEOUT):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise NvimRefused('Neovim request expired before submission')
-        result = subprocess.run(['nvim', '--server', server, '--remote-expr', expression],
-                                capture_output=True, text=True, timeout=remaining)
+        # Neovim 0.12 starts its TUI client when stdin is a terminal, putting
+        # terminal queries on stdout and the reply on stderr.
+        result = subprocess.run(['nvim', '--headless', '--server', server, '--remote-expr', expression],
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=remaining)
     except subprocess.TimeoutExpired as exc:
         raise NvimError('Neovim RPC timed out; the operation may have executed') from exc
     except OSError as exc:

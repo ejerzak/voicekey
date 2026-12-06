@@ -45,8 +45,8 @@ class Editor:
         if ';' in code or code.startswith('local '):
             code = '(function() ' + code + ' end)()'
         expression = 'luaeval(' + "'" + code.replace("'", "''") + "')"
-        run = subprocess.run(['nvim', '--server', self.socket, '--remote-expr', expression],
-                             capture_output=True, text=True, timeout=3)
+        run = subprocess.run(['nvim', '--headless', '--server', self.socket, '--remote-expr', expression],
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=3)
         if run.returncode:
             raise AssertionError(run.stderr)
         return run.stdout.strip()
@@ -360,6 +360,13 @@ class TargetTests(unittest.TestCase):
         self.assertEqual(self.editor.text(), [''])
         with self.assertRaises(nvim.NvimRefused):
             nvim.call(self.editor.socket, 'pin', {'id':'late'}, timeout=0)
+
+    def test_control_characters_are_refused_before_the_editor_sees_them(self):
+        for text in ('escape \x1b[2J', 'c1 \x9b31m'):
+            landing = self.land(self.bind(), text)
+            self.assertEqual(landing.outcome, Outcome.REFUSED)
+            self.assertIn('control character', landing.reason)
+        self.assertEqual(self.editor.text(), [''])
 
     def test_duplicate_insert_does_not_mutate_twice(self):
         target = self.bind()
