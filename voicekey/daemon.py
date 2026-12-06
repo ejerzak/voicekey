@@ -57,7 +57,7 @@ def _key_chord(value: str) -> frozenset[int]:
 def fix_environment() -> None:
     """Fill session variables commonly absent from a systemd user service."""
     if not os.environ.get("WAYLAND_DISPLAY"):
-        runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+        runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
         sockets = sorted(path for path in glob.glob(os.path.join(runtime, "wayland-*"))
                          if not path.endswith(".lock"))
         if sockets:
@@ -524,7 +524,9 @@ class Daemon:
             bind, self.vad, self._vad_slot,
             self.streaming, device=device, chord=chord,
             allow_typing=allow_typing,
-            prepare_models=self._wait_for_models if self.model_state == "loading" else None,
+            # Unconditional: a load finishing during this call must not leave
+            # the session with the missing models read above.
+            prepare_models=self._wait_for_models,
             watch_factory=watch_factory)
         session.stop_instruction = instruction
         self._pause_reason = ""

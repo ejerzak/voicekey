@@ -22,7 +22,7 @@ COMMANDS = ('status', 'start', 'start-typing', 'stop', 'cancel', 'draft-on', 'dr
 
 
 def socket_path():
-    return Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')) / 'voicekey' / 'control.sock'
+    return Path(os.environ.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}') / 'voicekey' / 'control.sock'
 
 
 @dataclass

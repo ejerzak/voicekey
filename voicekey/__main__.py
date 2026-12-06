@@ -146,7 +146,8 @@ def check(cfg) -> int:
     from .polish import PolishError, diagnostic_polisher
 
     fix_environment()
-    key_names = (cfg.dictate_key, cfg.agent_key, cfg.dictate_toggle_key, cfg.agent_toggle_key, cfg.persistent.key)
+    key_names = (cfg.dictate_key, cfg.agent_key, cfg.dictate_toggle_key, cfg.agent_toggle_key, cfg.persistent.key,
+                 cfg.persistent.draft_cancel_key)  # parsed at startup even with drafts off
     chord_key_names = {
         name for chord in key_names if chord for name in key_chord_names(chord)
     }

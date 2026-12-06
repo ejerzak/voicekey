@@ -88,7 +88,9 @@ def _eval(form: str, timeout: float = TIMEOUT) -> str:
     if result.returncode != 0 or output.startswith("*ERROR*"):
         raise EmacsError(output.removeprefix("*ERROR*:").strip() or "emacsclient failed")
     try:
-        value = ast.literal_eval(result.stdout.strip())
+        # Emacs prints a string's line breaks raw, which a Python literal
+        # cannot hold: a multi-line refusal must stay a refusal.
+        value = ast.literal_eval(result.stdout.strip().replace("\r", "\\r").replace("\n", "\\n"))
     except (ValueError, SyntaxError) as exc:
         raise EmacsError("unrecognised Emacs acknowledgement") from exc
     if not isinstance(value, str):

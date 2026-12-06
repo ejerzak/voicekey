@@ -27,6 +27,11 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(emacs.EmacsRefused, 'buffer is read-only: paper.org'):
             emacs.draft('pin', 'words')
 
+    @patch('voicekey.emacs.subprocess.run', return_value=result('"refused: first line\nsecond line"'))
+    def test_a_multi_line_refusal_is_still_a_definite_refusal(self, run):
+        with self.assertRaisesRegex(emacs.EmacsRefused, 'first line\nsecond line'):
+            emacs.draft('pin', 'words')
+
     @patch('voicekey.emacs.subprocess.run')
     def test_pin_acknowledgement_parses_spacing_and_uses_fresh_id(self, run):
         run.return_value = ack(before='\n')

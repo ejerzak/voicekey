@@ -193,6 +193,7 @@ class Pipeline:
                 self.ledger.complete(identity, "failed")
                 with self._items_lock:
                     self._items.pop(identity, None)
+                    self._recorders.pop(identity, None)
                 self.notify("voicekey: pipeline failed", f"{exc}; recovery is in {self.journal.directory}", error=True)
             finally:
                 source.task_done()

@@ -65,7 +65,7 @@ def call(server, method, args=None, *, timeout=PIN_TIMEOUT):
 
 
 def runtime_dir():
-    return Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')) / 'voicekey'
+    return Path(os.environ.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}') / 'voicekey'
 
 
 def process_tree():

@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 STATE_DIR = os.path.join(
-    os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")),
+    os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"),
     "voicekey",
 )
 LAST_RECOVERY = os.path.join(STATE_DIR, "last-recovery.txt")

@@ -419,10 +419,8 @@ class PersistentSession:
                 self.request_stop("recovery storage unavailable", paused=True)
             elif self.ready.is_set() and time.monotonic() - self._last_status >= 30:
                 self.status()
-        # Draft rendering uses editor RPC. The capture worker renders during
-        # speech, draining, and before review; never bind/render on the key thread.
-        if self.mode_resolved.is_set() and not self.draft:
-            self.target.render()
+        # Previews can use editor RPC. The capture worker renders during speech,
+        # draining, and before review; never bind/render on the key thread.
 
     def _begin(self, event, speech):
         self.active = True
