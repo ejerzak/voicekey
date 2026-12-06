@@ -203,6 +203,21 @@ class FailureTests(unittest.TestCase):
             self.assertTrue(ime._call(operation), "a started call reports its real result")
         self.assertGreaterEqual(time.monotonic() - began, 0.15)
 
+    def test_a_slow_rebind_is_abandoned_without_writing_the_connection_off(self):
+        ime = _offline_input_method()
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def bind():
+            release.wait(5)
+            return True
+
+        threading.Thread(target=lambda: ime._commands.get(timeout=2)(), daemon=True).start()
+        with patch.object(ime, "_bind", bind), patch.object(ime, "_sever") as sever:
+            self.assertFalse(ime.rebind(timeout=0.05))
+        sever.assert_not_called()
+        self.assertFalse(ime._dead)
+
     def test_a_started_call_that_hangs_writes_the_connection_off(self):
         ime = _offline_input_method()
         release = threading.Event()
@@ -231,9 +246,6 @@ class FailureTests(unittest.TestCase):
         ime.preedit("x", 1)
         self.assertTrue(ime._commands.empty())
 
-
-if __name__ == "__main__":
-    unittest.main()
 
 class RevisionTests(unittest.TestCase):
     def setUp(self):
@@ -443,3 +455,7 @@ class FormattingTests(unittest.TestCase):
         self.assertEqual(self.ime._im.calls, [('commit', self.ime._serial)])
         self.assertIn('U+001B', logs.output[0])
         self.assertNotIn('private words', logs.output[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

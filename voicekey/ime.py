@@ -205,7 +205,7 @@ class InputMethod:
 
     def rebind(self, timeout: float | None = None) -> bool:
         """Bind afresh; the activation for a focused field follows shortly."""
-        return self._call(self._bind, timeout=timeout)
+        return self._call(self._bind, timeout=timeout, abandon=True)
 
     def preedit(self, text: str, generation: int, owner: str | None = None) -> None:
         if self._dead or self._closing:
@@ -235,7 +235,8 @@ class InputMethod:
                 self._preview_text = ""
             return self._apply(generation, preedit="", owner=owner, deadline=deadline)
 
-        return self._call(clear, timeout=timeout)
+        # Cosmetic and often called close to a delivery deadline.
+        return self._call(clear, timeout=timeout, abandon=True)
 
     def commit(self, text: str, generation: int, *, timeout: float | None = None,
                owner: str | None = None, prefix: str | None = None, cancelled=None,
@@ -254,7 +255,7 @@ class InputMethod:
         return self._call(lambda: self._apply(generation, commit=text, delete_before=before,
                                              expected=expected, deadline=deadline), timeout=timeout)
 
-    def _call(self, function, *, timeout: float | None = None) -> bool:
+    def _call(self, function, *, timeout: float | None = None, abandon: bool = False) -> bool:
         """Run FUNCTION on the loop thread and wait for its result.
 
         A call still pending when the timeout expires is cancelled, so it
@@ -262,7 +263,11 @@ class InputMethod:
         way. A call that has already started cannot be cancelled; the caller
         waits for its real result, since text may have landed — but not
         forever: a compositor that has hung for STARTED_TIMEOUT gets the
-        connection written off rather than the daemon wedged."""
+        connection written off rather than the daemon wedged.
+
+        ABANDON is for a call which sends no text (a rebind, a preview clear): when it is
+        started but late, report failure and let it finish, instead of
+        ending in-field text for the life of the daemon over a slow frame."""
         if self._dead:
             return False
         lock = threading.Lock()
@@ -294,6 +299,9 @@ class InputMethod:
                     log.warning("the input method did not respond within %.0fs", CALL_TIMEOUT)
                     return False
             if not done.wait(max(0, deadline - time.monotonic())):
+                if abandon:
+                    log.warning("the input method was slow to answer; not using it for this dictation")
+                    return False
                 self._dead = True
                 self._active = False
                 self._sever()
